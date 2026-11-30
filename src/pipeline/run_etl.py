@@ -5,16 +5,15 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
-from dotenv import load_dotenv
-from sqlalchemy import MetaData, Table, inspect
-from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.engine import Connection, Engine
 
 from src.data.cleaning import DATA_CONTRACTS, clean_datasets
-from src.database.postgres import create_postgres_engine
+
+if TYPE_CHECKING:
+    from sqlalchemy import Table
+    from sqlalchemy.engine import Connection, Engine
 
 FILE_NAMES = {name: f"{name}.csv" for name in DATA_CONTRACTS}
 TABLE_NAMES = {"orders": "customer_orders", "inventory": "inventory_snapshots"}
@@ -48,7 +47,11 @@ def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return normalized.astype(object).where(pd.notna(normalized), None).to_dict(orient="records")
 
 
-def _upsert(connection: Connection, table: Table, frame: pd.DataFrame, keys: list[str]) -> int:
+def _upsert(
+    connection: "Connection", table: "Table", frame: pd.DataFrame, keys: list[str]
+) -> int:
+    from sqlalchemy.dialects.postgresql import insert
+
     records = _records(frame)
     if not records:
         return 0
@@ -58,8 +61,12 @@ def _upsert(connection: Connection, table: Table, frame: pd.DataFrame, keys: lis
     return len(records)
 
 
-def load_postgres(frames: dict[str, pd.DataFrame], engine: Engine, schema: str = "supply_chain") -> dict[str, int]:
+def load_postgres(
+    frames: dict[str, pd.DataFrame], engine: "Engine", schema: str = "supply_chain"
+) -> dict[str, int]:
     """Upsert cleaned frames into existing PostgreSQL tables in dependency order."""
+    from sqlalchemy import MetaData, Table, inspect
+
     expected_tables = {TABLE_NAMES.get(name, name) for name in LOAD_ORDER}
     available = set(inspect(engine).get_table_names(schema=schema))
     if missing := expected_tables - available:
@@ -81,6 +88,10 @@ def run_etl(input_dir: Path | str, output_dir: Path | str, load_database: bool =
     write_processed_datasets(cleaned, output_dir)
     result: dict[str, Any] = {"quality": quality, "database_rows": {}}
     if load_database:
+        from dotenv import load_dotenv
+
+        from src.database.postgres import create_postgres_engine
+
         load_dotenv()
         result["database_rows"] = load_postgres(cleaned, create_postgres_engine())
     report_path = Path(output_dir) / "etl_report.json"

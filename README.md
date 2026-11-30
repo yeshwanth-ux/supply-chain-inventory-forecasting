@@ -215,3 +215,32 @@ py -m src.analysis.supplier_analysis --data-dir data/synthetic --output-dir data
 The workflow calculates promised and actual lead times, on-time and late-delivery rates, delivery schedule variance, open overdue shipments, and inbound order status by supplier. Since the source data has no separate purchase-order header, each shipment record is treated as an inbound purchase-order line.
 
 Suppliers are classified with transparent reliability checks covering on-time performance, configured reliability, actual-versus-configured lead time, and open overdue shipments. Outputs include supplier performance, delayed-shipment details, purchase-order status, summary metadata, and a Markdown report.
+
+## Day 15: Airflow setup
+
+Airflow runs in Linux containers using the pinned official Airflow 3.4.0 Python 3.11 image, `LocalExecutor`, and a dedicated PostgreSQL metadata database. Copy `.env.example` to `.env`, replace every example password, then initialize and start Airflow:
+
+```powershell
+docker compose up airflow-init
+docker compose up -d airflow-api-server airflow-scheduler airflow-dag-processor
+docker compose ps
+```
+
+Open `http://localhost:8080` and sign in with `AIRFLOW_ADMIN_USERNAME` and `AIRFLOW_ADMIN_PASSWORD`. The `supply_chain_inventory_pipeline` DAG runs daily at 02:00 UTC with this dependency chain: `ingest_source_data` → `run_etl_pipeline` → `validate_etl_output`.
+
+The ingestion task validates all six source datasets and copies them to a staging directory. ETL cleans the staged files and optionally loads PostgreSQL when `AIRFLOW_LOAD_POSTGRES=true`. Validation confirms every processed dataset exists and contains rows.
+
+Run the same pipeline locally without Airflow:
+
+```powershell
+py -m src.pipeline.run_pipeline --input-dir data/synthetic --staging-dir data/processed/airflow/staging --output-dir data/processed/airflow/etl
+```
+
+Test DAG parsing and one complete task run inside the Airflow container:
+
+```powershell
+docker compose run --rm airflow-api-server airflow dags list
+docker compose run --rm airflow-api-server airflow dags test supply_chain_inventory_pipeline 2025-01-01
+```
+
+The Compose configuration is intended for local development. Use a managed Airflow service or the official Helm chart with external secrets and production-grade monitoring for deployment.

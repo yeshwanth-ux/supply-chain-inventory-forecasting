@@ -18,6 +18,10 @@ venv/
 !/reports/figures/.gitkeep
 /reports/eda_tables/*
 /reports/inventory_tables/*
+/airflow/logs/*
+!/airflow/logs/.gitkeep
+/airflow/plugins/*
+!/airflow/plugins/.gitkeep
 .vscode/
 .idea/
 Thumbs.db
