@@ -62,11 +62,13 @@ class AirflowPipelineTests(unittest.TestCase):
             (
                 ("ingest_source_data", "run_etl_pipeline"),
                 ("run_etl_pipeline", "validate_etl_output"),
+                ("validate_etl_output", "generate_forecasts_and_replenishment"),
             ),
         )
         self.assertIn('task_id="ingest_source_data"', source)
         self.assertIn('task_id="run_etl_pipeline"', source)
         self.assertIn('task_id="validate_etl_output"', source)
+        self.assertIn('task_id="generate_forecasts_and_replenishment"', source)
 
     def test_airflow_compose_services_and_configuration_exist(self) -> None:
         compose = (REPOSITORY_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
@@ -80,6 +82,8 @@ class AirflowPipelineTests(unittest.TestCase):
             self.assertIn(service, compose)
         self.assertIn("LocalExecutor", compose)
         self.assertIn("service_completed_successfully", compose)
+        self.assertIn("AIRFLOW_STORE_FORECASTS_POSTGRES", compose)
+        self.assertIn("./models:/opt/airflow/models:ro", compose)
 
 
 if __name__ == "__main__":

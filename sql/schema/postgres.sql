@@ -71,6 +71,38 @@ CREATE INDEX IF NOT EXISTS ix_orders_product_date ON customer_orders(product_id,
 CREATE INDEX IF NOT EXISTS ix_sales_product_date ON sales(product_id, sale_date);
 CREATE INDEX IF NOT EXISTS ix_shipments_product_expected ON shipments(product_id, expected_date);
 
+CREATE TABLE IF NOT EXISTS demand_forecasts (
+    forecast_run_date DATE NOT NULL,
+    model_name VARCHAR(100) NOT NULL,
+    horizon_days INTEGER NOT NULL CHECK (horizon_days > 0),
+    product_id VARCHAR(20) NOT NULL REFERENCES products(product_id),
+    forecast_date DATE NOT NULL,
+    forecast_day INTEGER NOT NULL CHECK (forecast_day > 0),
+    predicted_demand NUMERIC(14,4) NOT NULL CHECK (predicted_demand >= 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (forecast_run_date, model_name, horizon_days, product_id, forecast_date)
+);
+
+CREATE TABLE IF NOT EXISTS replenishment_recommendations (
+    recommendation_date DATE NOT NULL,
+    product_id VARCHAR(20) NOT NULL REFERENCES products(product_id),
+    forecast_average_daily_demand NUMERIC(14,4) NOT NULL,
+    safety_stock INTEGER NOT NULL CHECK (safety_stock >= 0),
+    reorder_point INTEGER NOT NULL CHECK (reorder_point >= 0),
+    inventory_position INTEGER NOT NULL,
+    recommended_reorder_quantity INTEGER NOT NULL CHECK (recommended_reorder_quantity >= 0),
+    recommended_order_value NUMERIC(14,2) NOT NULL CHECK (recommended_order_value >= 0),
+    replenishment_action VARCHAR(40) NOT NULL,
+    priority VARCHAR(20) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (recommendation_date, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_forecasts_product_date
+    ON demand_forecasts(product_id, forecast_date);
+CREATE INDEX IF NOT EXISTS ix_replenishment_action
+    ON replenishment_recommendations(recommendation_date, replenishment_action);
+
 INSERT INTO warehouses (warehouse_id, warehouse_name, location) VALUES
     ('WH001', 'East Warehouse', 'New York, NY'),
     ('WH002', 'Central Warehouse', 'Chicago, IL'),

@@ -88,3 +88,22 @@ def validate_etl_task(output_dir: Path | str) -> dict[str, Any]:
     validation_path.write_text(json.dumps(validated, indent=2), encoding="utf-8")
     validated["validation_path"] = str(validation_path.resolve())
     return validated
+
+
+def run_forecasting_task(
+    data_dir: Path | str,
+    model_path: Path | str,
+    output_dir: Path | str,
+    report_path: Path | str,
+    store_postgres: bool = True,
+) -> dict[str, Any]:
+    """Generate daily forecasts and replenishment actions after validated ETL."""
+    from src.forecasting.automation import run_forecasting_automation
+
+    return run_forecasting_automation(
+        data_dir=data_dir,
+        model_path=model_path,
+        output_dir=output_dir,
+        report_path=report_path,
+        store_postgres=store_postgres,
+    )

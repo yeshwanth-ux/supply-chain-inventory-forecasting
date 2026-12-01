@@ -94,7 +94,11 @@ services:
       SUPPLY_CHAIN_STAGING_DIR: /opt/airflow/data/processed/airflow/staging
       SUPPLY_CHAIN_OUTPUT_DIR: /opt/airflow/data/processed/airflow/etl
       SUPPLY_CHAIN_MANIFEST_PATH: /opt/airflow/data/processed/airflow/ingestion_manifest.json
+      SUPPLY_CHAIN_MODEL_PATH: /opt/airflow/models/day12/best_forecasting_model.joblib
+      SUPPLY_CHAIN_FORECAST_OUTPUT_DIR: /opt/airflow/data/processed/forecasting/automation
+      SUPPLY_CHAIN_FORECAST_REPORT_PATH: /opt/airflow/reports/day16_forecasting_automation.md
       AIRFLOW_LOAD_POSTGRES: ${AIRFLOW_LOAD_POSTGRES:-false}
+      AIRFLOW_STORE_FORECASTS_POSTGRES: ${AIRFLOW_STORE_FORECASTS_POSTGRES:-true}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB:-supply_chain}
@@ -109,6 +113,7 @@ services:
       - ./airflow/plugins:/opt/airflow/plugins
       - ./data:/opt/airflow/data
       - ./reports:/opt/airflow/reports
+      - ./models:/opt/airflow/models:ro
     depends_on:
       airflow-db:
         condition: service_healthy

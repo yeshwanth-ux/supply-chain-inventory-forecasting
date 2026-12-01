@@ -226,7 +226,7 @@ docker compose up -d airflow-api-server airflow-scheduler airflow-dag-processor
 docker compose ps
 ```
 
-Open `http://localhost:8080` and sign in with `AIRFLOW_ADMIN_USERNAME` and `AIRFLOW_ADMIN_PASSWORD`. The `supply_chain_inventory_pipeline` DAG runs daily at 02:00 UTC with this dependency chain: `ingest_source_data` → `run_etl_pipeline` → `validate_etl_output`.
+Open `http://localhost:8080` and sign in with `AIRFLOW_ADMIN_USERNAME` and `AIRFLOW_ADMIN_PASSWORD`. The `supply_chain_inventory_pipeline` DAG runs daily at 02:00 UTC with this dependency chain: `ingest_source_data` → `run_etl_pipeline` → `validate_etl_output` → `generate_forecasts_and_replenishment`.
 
 The ingestion task validates all six source datasets and copies them to a staging directory. ETL cleans the staged files and optionally loads PostgreSQL when `AIRFLOW_LOAD_POSTGRES=true`. Validation confirms every processed dataset exists and contains rows.
 
@@ -244,3 +244,15 @@ docker compose run --rm airflow-api-server airflow dags test supply_chain_invent
 ```
 
 The Compose configuration is intended for local development. Use a managed Airflow service or the official Helm chart with external secrets and production-grade monitoring for deployment.
+
+## Day 16: forecasting automation
+
+Generate recursive 7-day, 14-day, and 30-day forecasts and forecast-driven replenishment recommendations with:
+
+```powershell
+py -m src.forecasting.automation --data-dir data/synthetic --model-path models/day12/best_forecasting_model.joblib --output-dir data/processed/forecasting/automation --report reports/day16_forecasting_automation.md
+```
+
+Add `--store-postgres` after PostgreSQL is running and the core product tables have been loaded. Forecast and replenishment writes are idempotent PostgreSQL upserts, so retrying the same run updates matching records rather than duplicating them.
+
+The Airflow DAG runs the same automation after successful ETL validation. It reads the saved Day 12 model through `SUPPLY_CHAIN_MODEL_PATH`, writes CSV outputs to `SUPPLY_CHAIN_FORECAST_OUTPUT_DIR`, and stores database results when `AIRFLOW_STORE_FORECASTS_POSTGRES=true`. Run Day 12 once before enabling the scheduled forecast task so the configured model artifact exists.
