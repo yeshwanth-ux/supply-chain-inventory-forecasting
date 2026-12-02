@@ -221,8 +221,8 @@ Suppliers are classified with transparent reliability checks covering on-time pe
 Airflow runs in Linux containers using the pinned official Airflow 3.4.0 Python 3.11 image, `LocalExecutor`, and a dedicated PostgreSQL metadata database. Copy `.env.example` to `.env`, replace every example password, then initialize and start Airflow:
 
 ```powershell
-docker compose up airflow-init
-docker compose up -d airflow-api-server airflow-scheduler airflow-dag-processor
+docker compose --profile airflow up airflow-init
+docker compose --profile airflow up -d airflow-api-server airflow-scheduler airflow-dag-processor
 docker compose ps
 ```
 
@@ -239,8 +239,8 @@ py -m src.pipeline.run_pipeline --input-dir data/synthetic --staging-dir data/pr
 Test DAG parsing and one complete task run inside the Airflow container:
 
 ```powershell
-docker compose run --rm airflow-api-server airflow dags list
-docker compose run --rm airflow-api-server airflow dags test supply_chain_inventory_pipeline 2025-01-01
+docker compose --profile airflow run --rm airflow-api-server airflow dags list
+docker compose --profile airflow run --rm airflow-api-server airflow dags test supply_chain_inventory_pipeline 2025-01-01
 ```
 
 The Compose configuration is intended for local development. Use a managed Airflow service or the official Helm chart with external secrets and production-grade monitoring for deployment.
@@ -256,3 +256,35 @@ py -m src.forecasting.automation --data-dir data/synthetic --model-path models/d
 Add `--store-postgres` after PostgreSQL is running and the core product tables have been loaded. Forecast and replenishment writes are idempotent PostgreSQL upserts, so retrying the same run updates matching records rather than duplicating them.
 
 The Airflow DAG runs the same automation after successful ETL validation. It reads the saved Day 12 model through `SUPPLY_CHAIN_MODEL_PATH`, writes CSV outputs to `SUPPLY_CHAIN_FORECAST_OUTPUT_DIR`, and stores database results when `AIRFLOW_STORE_FORECASTS_POSTGRES=true`. Run Day 12 once before enabling the scheduled forecast task so the configured model artifact exists.
+
+## Day 17: Docker setup
+
+The default Compose stack contains PostgreSQL and the Python application. The application waits for PostgreSQL to pass its health check, runs the ingestion and ETL pipeline, loads cleaned data with idempotent upserts, writes processed files to the host, and exits successfully.
+
+Create the local environment file and replace every placeholder password:
+
+```powershell
+Copy-Item .env.example .env
+docker compose config --quiet
+```
+
+Build and test the core environment:
+
+```powershell
+docker compose build app
+docker compose up -d --build
+docker compose wait app
+docker compose ps --all
+docker compose exec postgres pg_isready -U supply_chain -d supply_chain
+docker compose exec postgres psql -U supply_chain -d supply_chain -c "SELECT COUNT(*) FROM supply_chain.products;"
+```
+
+Processed files persist in `data/processed`, while PostgreSQL data persists in the named `postgres_data` volume. Source files and model artifacts are mounted read-only. Stop containers with `docker compose down`; add `--volumes` only when you intentionally want to erase database data.
+
+SQL Server and Airflow remain optional profiles:
+
+```powershell
+docker compose --profile sqlserver up -d sqlserver sqlserver-init
+docker compose --profile airflow up airflow-init
+docker compose --profile airflow up -d airflow-api-server airflow-scheduler airflow-dag-processor
+```

@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-supply_chain}
       POSTGRES_USER: ${POSTGRES_USER:-supply_chain}
@@ -16,6 +17,46 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-supply_chain}
+      POSTGRES_USER: ${POSTGRES_USER:-supply_chain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_SSLMODE: disable
+      SUPPLY_CHAIN_INPUT_DIR: /app/data/synthetic
+      SUPPLY_CHAIN_STAGING_DIR: /app/data/processed/docker/staging
+      SUPPLY_CHAIN_OUTPUT_DIR: /app/data/processed/docker/etl
+    command:
+      - python
+      - -m
+      - src.pipeline.run_pipeline
+      - --input-dir
+      - /app/data/synthetic
+      - --staging-dir
+      - /app/data/processed/docker/staging
+      - --output-dir
+      - /app/data/processed/docker/etl
+      - --load-postgres
+    volumes:
+      - ./data/synthetic:/app/data/synthetic:ro
+      - ./data/processed:/app/data/processed
+      - ./models:/app/models:ro
+      - ./reports:/app/reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+    init: true
+    restart: "no"
 
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -33,6 +74,7 @@ services:
       timeout: 5s
       retries: 20
       start_period: 20s
+    profiles: ["sqlserver"]
 
   sqlserver-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -48,18 +90,7 @@ services:
       sqlserver:
         condition: service_healthy
     restart: "no"
-
-  pipeline:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-    env_file:
-      - .env
-    volumes:
-      - ./data:/app/data
-      - ./models:/app/models
-      - ./reports:/app/reports
-    profiles: ["pipeline"]
+    profiles: ["sqlserver"]
 
   airflow-db:
     image: postgres:16
@@ -74,6 +105,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    profiles: ["airflow"]
 
   airflow-init:
     build:
@@ -118,6 +150,7 @@ services:
       airflow-db:
         condition: service_healthy
     restart: "no"
+    profiles: ["airflow"]
 
   airflow-api-server:
     build:
@@ -141,6 +174,7 @@ services:
       airflow-init:
         condition: service_completed_successfully
     restart: unless-stopped
+    profiles: ["airflow"]
 
   airflow-scheduler:
     build:
@@ -162,6 +196,7 @@ services:
       airflow-init:
         condition: service_completed_successfully
     restart: unless-stopped
+    profiles: ["airflow"]
 
   airflow-dag-processor:
     build:
@@ -177,6 +212,7 @@ services:
       airflow-init:
         condition: service_completed_successfully
     restart: unless-stopped
+    profiles: ["airflow"]
 
 volumes:
   postgres_data:
