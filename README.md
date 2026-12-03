@@ -288,3 +288,28 @@ docker compose --profile sqlserver up -d sqlserver sqlserver-init
 docker compose --profile airflow up airflow-init
 docker compose --profile airflow up -d airflow-api-server airflow-scheduler airflow-dag-processor
 ```
+
+## Day 18: SQL Server integration
+
+The integration transfers three current analytical datasets from PostgreSQL reporting views into SQL Server tables under the `analytics` schema:
+
+- `analytics.product_performance`
+- `analytics.monthly_sales`
+- `analytics.supplier_performance`
+
+Start the databases and initialize their schemas:
+
+```powershell
+docker compose up -d postgres
+docker compose --profile sqlserver up -d sqlserver
+docker compose --profile sqlserver up sqlserver-init
+```
+
+Ensure the PostgreSQL core tables contain data, install Microsoft ODBC Driver 18 on the Python host, and run:
+
+```powershell
+py -m src.database.check_connections --database both
+py -m src.database.sqlserver_integration --report reports/day18_sqlserver_integration.md
+```
+
+The transfer checks both connections, reads the PostgreSQL analytical views, creates missing SQL Server analytical tables, and replaces all three snapshots in one transaction. It then reads every target row back and verifies identifiers and dates exactly and numeric values within one cent. Any mismatch exits with an error. The table definitions are also included in `sql/schema/sqlserver.sql` for new SQL Server volumes.

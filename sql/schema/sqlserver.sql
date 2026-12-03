@@ -6,6 +6,7 @@ GO
 USE [$(DatabaseName)];
 GO
 IF SCHEMA_ID(N'supply_chain') IS NULL EXEC(N'CREATE SCHEMA supply_chain');
+IF SCHEMA_ID(N'analytics') IS NULL EXEC(N'CREATE SCHEMA analytics');
 GO
 
 IF OBJECT_ID(N'supply_chain.suppliers', N'U') IS NULL CREATE TABLE supply_chain.suppliers (
@@ -44,6 +45,27 @@ IF OBJECT_ID(N'supply_chain.shipments', N'U') IS NULL CREATE TABLE supply_chain.
     product_id VARCHAR(20) NOT NULL REFERENCES supply_chain.products(product_id), order_date DATE NOT NULL,
     expected_date DATE NOT NULL, arrival_date DATE NULL, quantity INT NOT NULL CHECK (quantity > 0),
     status VARCHAR(20) NOT NULL CHECK (status IN ('delivered','in_transit','delayed')), CHECK (expected_date >= order_date)
+);
+
+IF OBJECT_ID(N'analytics.product_performance', N'U') IS NULL CREATE TABLE analytics.product_performance (
+    product_id VARCHAR(20) NOT NULL PRIMARY KEY, sku VARCHAR(50) NOT NULL,
+    product_name VARCHAR(150) NOT NULL, category VARCHAR(100) NOT NULL,
+    sales_order_count INT NOT NULL, net_units_sold INT NOT NULL,
+    total_sales DECIMAL(14,2) NOT NULL, last_sale_date DATE NULL,
+    available_quantity INT NOT NULL, recommended_reorder_quantity INT NOT NULL,
+    stock_status VARCHAR(20) NOT NULL, sales_rank INT NOT NULL,
+    transferred_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+IF OBJECT_ID(N'analytics.monthly_sales', N'U') IS NULL CREATE TABLE analytics.monthly_sales (
+    sales_month DATE NOT NULL PRIMARY KEY, sales_order_count INT NOT NULL,
+    net_units_sold INT NOT NULL, total_sales DECIMAL(14,2) NOT NULL,
+    transferred_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+IF OBJECT_ID(N'analytics.supplier_performance', N'U') IS NULL CREATE TABLE analytics.supplier_performance (
+    supplier_id VARCHAR(20) NOT NULL PRIMARY KEY, supplier_name VARCHAR(150) NOT NULL,
+    shipment_count INT NOT NULL, delivered_shipments INT NOT NULL, delayed_shipments INT NOT NULL,
+    on_time_delivery_rate DECIMAL(6,2) NULL, average_delivery_variance_days DECIMAL(8,2) NULL,
+    transferred_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
 );
 GO
 
