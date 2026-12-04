@@ -313,3 +313,20 @@ py -m src.database.sqlserver_integration --report reports/day18_sqlserver_integr
 ```
 
 The transfer checks both connections, reads the PostgreSQL analytical views, creates missing SQL Server analytical tables, and replaces all three snapshots in one transaction. It then reads every target row back and verifies identifiers and dates exactly and numeric values within one cent. Any mismatch exits with an error. The table definitions are also included in `sql/schema/sqlserver.sql` for new SQL Server volumes.
+
+## Day 19: Power BI data modeling
+
+The Power BI semantic-model specification is in `powerbi/model.json`. It defines PostgreSQL dimensions and facts for demand, sales, inventory, forecasts, and replenishment plus the SQL Server supplier-performance snapshot. Power Query definitions are stored in `powerbi/power_query`, and DAX calculated objects and measures are documented in `powerbi/calculated_objects.dax` and `powerbi/dax_measures.md`.
+
+In Power BI Desktop:
+
+1. Create text parameters for the PostgreSQL server/database and SQL Server host/database.
+2. Add the shared Power Query definitions and authenticate each data source through Data source settings.
+3. Load the ten model tables in Import mode.
+4. Create the relationships from `powerbi/model.json` with single-direction dimension-to-fact filtering.
+5. Add the date table and calculated columns, mark `DimDate[Date]` as the date table, then add the supplied measures to a dedicated `_Measures` table.
+6. Disable automatic date/time and automatic relationship detection, refresh the model, and verify that each dimension key is unique.
+
+Forecast rows overlap across the 7-day, 14-day, and 30-day horizons. The supplied forecast measures always select one horizon and default to 30 days, preventing double counting when no horizon slicer is active.
+
+Before refreshing Power BI, load the PostgreSQL core tables, run Day 16 with `--store-postgres`, and complete the Day 18 SQL Server transfer so forecast, replenishment, and supplier-performance tables are populated.

@@ -1,0 +1,46 @@
+// Calculated table
+DimDate =
+VAR MinimumDate =
+    MINX (
+        UNION (
+            SELECTCOLUMNS ( FactDemand, "Date", FactDemand[order_date] ),
+            SELECTCOLUMNS ( FactSales, "Date", FactSales[sale_date] ),
+            SELECTCOLUMNS ( FactInventory, "Date", FactInventory[snapshot_date] ),
+            SELECTCOLUMNS ( FactForecast, "Date", FactForecast[forecast_date] )
+        ), [Date]
+    )
+VAR MaximumDate =
+    MAXX (
+        UNION (
+            SELECTCOLUMNS ( FactDemand, "Date", FactDemand[order_date] ),
+            SELECTCOLUMNS ( FactSales, "Date", FactSales[sale_date] ),
+            SELECTCOLUMNS ( FactInventory, "Date", FactInventory[snapshot_date] ),
+            SELECTCOLUMNS ( FactForecast, "Date", FactForecast[forecast_date] )
+        ), [Date]
+    )
+RETURN
+ADDCOLUMNS (
+    CALENDAR ( MinimumDate, MaximumDate ),
+    "Year", YEAR ( [Date] ),
+    "Month Number", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM" ),
+    "Year Month", FORMAT ( [Date], "YYYY-MM" ),
+    "Year Month Sort", YEAR ( [Date] ) * 100 + MONTH ( [Date] ),
+    "Quarter", "Q" & FORMAT ( [Date], "Q" ),
+    "Weekday Number", WEEKDAY ( [Date], 2 ),
+    "Weekday", FORMAT ( [Date], "DDD" ),
+    "Is Weekend", WEEKDAY ( [Date], 2 ) > 5
+)
+
+// Calculated columns
+DimProduct[Unit Margin] = DimProduct[unit_price] - DimProduct[unit_cost]
+DimProduct[Margin Percent] = DIVIDE ( DimProduct[Unit Margin], DimProduct[unit_price] )
+FactSales[Unit Revenue] = DIVIDE ( FactSales[revenue], FactSales[quantity] )
+FactInventory[Available Quantity] = FactInventory[quantity_on_hand] - FactInventory[quantity_reserved]
+FactInventory[Inventory Status] =
+SWITCH (
+    TRUE (),
+    FactInventory[Available Quantity] <= 0, "OUT_OF_STOCK",
+    FactInventory[Available Quantity] <= FactInventory[reorder_point], "LOW_STOCK",
+    "IN_STOCK"
+)
