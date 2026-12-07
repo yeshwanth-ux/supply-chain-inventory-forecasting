@@ -1,0 +1,65 @@
+{
+  "page": {
+    "name": "Inventory Overview",
+    "width": 1280,
+    "height": 720,
+    "background": "#F5F7FA",
+    "filters": [
+      {"type": "slicer", "field": "DimProduct[product_name]", "label": "Product", "x": 560, "y": 20, "width": 220, "height": 48, "style": "dropdown"},
+      {"type": "slicer", "field": "DimProduct[category]", "label": "Category", "x": 790, "y": 20, "width": 220, "height": 48, "style": "dropdown"},
+      {"type": "slicer", "field": "DimDate[Date]", "label": "Inventory date", "x": 1020, "y": 20, "width": 240, "height": 48, "style": "between"}
+    ],
+    "visuals": [
+      {"id": "available_stock", "type": "card", "title": "Available stock", "measure": "Available Stock", "x": 20, "y": 88, "width": 232, "height": 92, "format": "#,##0", "accent": "#0078D4"},
+      {"id": "reserved_stock", "type": "card", "title": "Reserved stock", "measure": "Reserved Stock", "x": 272, "y": 88, "width": 232, "height": 92, "format": "#,##0", "accent": "#6B7280"},
+      {"id": "low_stock", "type": "card", "title": "Low-stock products", "measure": "Low Stock Products", "x": 524, "y": 88, "width": 232, "height": 92, "format": "#,##0", "accent": "#F59E0B"},
+      {"id": "excess_stock", "type": "card", "title": "Excess-stock products", "measure": "Excess Stock Products", "x": 776, "y": 88, "width": 232, "height": 92, "format": "#,##0", "accent": "#8B5CF6"},
+      {"id": "inventory_turnover", "type": "card", "title": "Inventory turnover", "measure": "Inventory Turnover", "x": 1028, "y": 88, "width": 232, "height": 92, "format": "0.0x", "accent": "#10B981"},
+      {
+        "id": "stock_by_category",
+        "type": "stackedColumnChart",
+        "title": "On-hand and reserved stock by category",
+        "x": 20, "y": 200, "width": 390, "height": 220,
+        "category": "DimProduct[category]",
+        "values": ["On-Hand Stock", "Reserved Stock"],
+        "colors": ["#0078D4", "#9CA3AF"]
+      },
+      {
+        "id": "attention_by_category",
+        "type": "clusteredBarChart",
+        "title": "Products requiring inventory review",
+        "x": 430, "y": 200, "width": 390, "height": 220,
+        "category": "DimProduct[category]",
+        "values": ["Low Stock Products", "Excess Stock Products"],
+        "colors": ["#F59E0B", "#8B5CF6"]
+      },
+      {
+        "id": "stock_trend",
+        "type": "lineChart",
+        "title": "Available and reserved stock over time",
+        "x": 840, "y": 200, "width": 420, "height": 220,
+        "axis": "DimDate[Date]",
+        "values": ["Available Stock", "Reserved Stock"],
+        "colors": ["#0078D4", "#6B7280"]
+      },
+      {
+        "id": "product_inventory_detail",
+        "type": "matrix",
+        "title": "Product inventory detail",
+        "x": 20, "y": 440, "width": 1240, "height": 260,
+        "rows": ["DimProduct[product_name]", "DimProduct[category]"],
+        "values": ["On-Hand Stock", "Reserved Stock", "Available Stock", "Reorder Point", "Safety Stock", "Inventory Turnover", "Excess Units", "Inventory Status"],
+        "conditionalFormatting": {
+          "Inventory Status": {
+            "OUT_OF_STOCK": "#B91C1C",
+            "LOW_STOCK": "#F59E0B",
+            "EXCESS_STOCK": "#8B5CF6",
+            "IN_STOCK": "#15803D"
+          }
+        }
+      }
+    ],
+    "interactions": "All slicers filter every visual; selecting a category or product in a chart cross-filters the other charts and matrix. Disable chart-to-slicer interactions.",
+    "excessDefinition": "Available stock exceeds both reorder point plus safety stock and 180 days of average demand cover."
+  }
+}

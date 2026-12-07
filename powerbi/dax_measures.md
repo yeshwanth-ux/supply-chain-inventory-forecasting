@@ -21,6 +21,22 @@ Gross Margin Percent = DIVIDE ( [Gross Profit], [Total Sales] )
 
 Latest Inventory Date = MAX ( FactInventory[snapshot_date] )
 
+On-Hand Stock =
+VAR LatestDate = [Latest Inventory Date]
+RETURN
+CALCULATE (
+    SUM ( FactInventory[quantity_on_hand] ),
+    FactInventory[snapshot_date] = LatestDate
+)
+
+Reserved Stock =
+VAR LatestDate = [Latest Inventory Date]
+RETURN
+CALCULATE (
+    SUM ( FactInventory[quantity_reserved] ),
+    FactInventory[snapshot_date] = LatestDate
+)
+
 Available Stock =
 VAR LatestDate = [Latest Inventory Date]
 RETURN
@@ -29,23 +45,82 @@ CALCULATE (
     FactInventory[snapshot_date] = LatestDate
 )
 
-Stockout Products =
+Reorder Point =
 VAR LatestDate = [Latest Inventory Date]
 RETURN
 CALCULATE (
-    DISTINCTCOUNT ( FactInventory[product_id] ),
-    FactInventory[snapshot_date] = LatestDate,
-    FactInventory[Available Quantity] <= 0
+    SUM ( FactInventory[reorder_point] ),
+    FactInventory[snapshot_date] = LatestDate
+)
+
+Safety Stock =
+VAR LatestDate = [Latest Inventory Date]
+RETURN
+CALCULATE (
+    SUM ( FactInventory[safety_stock] ),
+    FactInventory[snapshot_date] = LatestDate
+)
+
+Stockout Products =
+COUNTROWS (
+    FILTER ( VALUES ( DimProduct[product_id] ), [Available Stock] <= 0 )
 )
 
 Low Stock Products =
-VAR LatestDate = [Latest Inventory Date]
+COUNTROWS (
+    FILTER (
+        VALUES ( DimProduct[product_id] ),
+        [Available Stock] > 0 && [Available Stock] <= [Reorder Point]
+    )
+)
+
+Observed Demand Days =
+VAR FirstSaleDate = CALCULATE ( MIN ( FactSales[sale_date] ), REMOVEFILTERS ( DimDate ) )
+VAR LastInventoryDate = [Latest Inventory Date]
 RETURN
-CALCULATE (
-    DISTINCTCOUNT ( FactInventory[product_id] ),
-    FactInventory[snapshot_date] = LatestDate,
-    FactInventory[Available Quantity] > 0,
-    FactInventory[Available Quantity] <= FactInventory[reorder_point]
+IF (
+    NOT ISBLANK ( FirstSaleDate ) && NOT ISBLANK ( LastInventoryDate ),
+    DATEDIFF ( FirstSaleDate, LastInventoryDate, DAY ) + 1
+)
+
+Annualized Unit Demand =
+DIVIDE (
+    MAX ( [Net Units Sold], 0 ) * 365,
+    [Observed Demand Days]
+)
+
+Average Daily Demand = DIVIDE ( [Annualized Unit Demand], 365 )
+
+Excess Target Stock =
+MAX (
+    [Reorder Point] + [Safety Stock],
+    [Average Daily Demand] * 180
+)
+
+Excess Units =
+SUMX (
+    VALUES ( DimProduct[product_id] ),
+    MAX ( [Available Stock] - [Excess Target Stock], 0 )
+)
+
+Excess Stock Products =
+COUNTROWS (
+    FILTER ( VALUES ( DimProduct[product_id] ), [Excess Units] > 0 )
+)
+
+Excess Inventory Value =
+SUMX (
+    VALUES ( DimProduct[product_id] ),
+    [Excess Units] * CALCULATE ( MAX ( DimProduct[unit_cost] ) )
+)
+
+Inventory Status =
+SWITCH (
+    TRUE (),
+    [Available Stock] <= 0, "OUT_OF_STOCK",
+    [Available Stock] <= [Reorder Point], "LOW_STOCK",
+    [Excess Units] > 0, "EXCESS_STOCK",
+    "IN_STOCK"
 )
 
 Average Inventory Value =

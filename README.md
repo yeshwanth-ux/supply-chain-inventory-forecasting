@@ -330,3 +330,11 @@ In Power BI Desktop:
 Forecast rows overlap across the 7-day, 14-day, and 30-day horizons. The supplied forecast measures always select one horizon and default to 30 days, preventing double counting when no horizon slicer is active.
 
 Before refreshing Power BI, load the PostgreSQL core tables, run Day 16 with `--store-postgres`, and complete the Day 18 SQL Server transfer so forecast, replenishment, and supplier-performance tables are populated.
+
+## Day 20: inventory dashboard
+
+Build the `Inventory Overview` Power BI page from `powerbi/inventory_dashboard.json`, then import `powerbi/inventory_theme.json`. The dashboard includes KPI cards for available stock, reserved stock, low-stock products, excess-stock products, and inventory turnover; category-level stock and attention charts; an inventory trend; and a conditionally formatted product matrix.
+
+Use the product, category, and inventory-date slicers specified in the dashboard contract. All slicers filter every visual, while chart selections cross-filter the other charts and detail matrix. The required measures are in `powerbi/dax_measures.md`, and `powerbi/inventory_dashboard_preview.svg` provides the approved page layout.
+
+Low stock uses the latest snapshot within the current date context. Excess stock follows the Day 7 definition: available stock must exceed both reorder point plus safety stock and 180 days of average demand cover. This keeps dashboard flags consistent with the Python inventory analysis.

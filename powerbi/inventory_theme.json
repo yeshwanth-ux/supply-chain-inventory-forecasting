@@ -1,0 +1,34 @@
+{
+  "name": "Supply Chain Inventory",
+  "dataColors": ["#0078D4", "#6B7280", "#F59E0B", "#8B5CF6", "#10B981", "#B91C1C"],
+  "background": "#F5F7FA",
+  "foreground": "#111827",
+  "tableAccent": "#0078D4",
+  "good": "#15803D",
+  "neutral": "#F59E0B",
+  "bad": "#B91C1C",
+  "minimum": "#EFF6FF",
+  "center": "#F59E0B",
+  "maximum": "#B91C1C",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [{"show": true, "fontFamily": "Segoe UI Semibold", "fontSize": 12, "fontColor": {"solid": {"color": "#111827"}}}],
+        "background": [{"show": true, "color": {"solid": {"color": "#FFFFFF"}}, "transparency": 0}],
+        "border": [{"show": true, "color": {"solid": {"color": "#E5E7EB"}}, "radius": 6}],
+        "visualHeader": [{"show": true}]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{"color": {"solid": {"color": "#F5F7FA"}}, "transparency": 0}],
+        "outspace": [{"color": {"solid": {"color": "#E5E7EB"}}}]
+      }
+    }
+  },
+  "textClasses": {
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 14, "color": "#111827"},
+    "label": {"fontFace": "Segoe UI", "fontSize": 10, "color": "#374151"},
+    "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 24, "color": "#111827"}
+  }
+}
