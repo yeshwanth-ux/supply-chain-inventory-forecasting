@@ -139,14 +139,48 @@ SUMX ( FactSales, FactSales[quantity] * RELATED ( DimProduct[unit_cost] ) )
 
 Inventory Turnover = DIVIDE ( [Cost of Goods Sold], [Average Inventory Value] )
 
+Latest Actual Demand Date =
+CALCULATE ( MAX ( FactDemand[order_date] ), REMOVEFILTERS ( DimDate ) )
+
+Latest Forecast Run =
+CALCULATE (
+    MAX ( FactForecast[forecast_run_date] ),
+    REMOVEFILTERS ( DimDate ),
+    REMOVEFILTERS ( FactForecast[forecast_run_date] )
+)
+
 Selected Forecast Horizon = SELECTEDVALUE ( FactForecast[horizon_days], 30 )
 
 Forecast Demand =
 VAR Horizon = [Selected Forecast Horizon]
+VAR ForecastRun = [Latest Forecast Run]
 RETURN
 CALCULATE (
     SUM ( FactForecast[predicted_demand] ),
-    KEEPFILTERS ( FactForecast[horizon_days] = Horizon )
+    REMOVEFILTERS ( FactForecast[horizon_days], FactForecast[forecast_run_date] ),
+    FactForecast[horizon_days] = Horizon,
+    FactForecast[forecast_run_date] = ForecastRun
+)
+
+7-Day Forecast Demand =
+CALCULATE (
+    [Forecast Demand],
+    REMOVEFILTERS ( FactForecast[horizon_days] ),
+    FactForecast[horizon_days] = 7
+)
+
+14-Day Forecast Demand =
+CALCULATE (
+    [Forecast Demand],
+    REMOVEFILTERS ( FactForecast[horizon_days] ),
+    FactForecast[horizon_days] = 14
+)
+
+30-Day Forecast Demand =
+CALCULATE (
+    [Forecast Demand],
+    REMOVEFILTERS ( FactForecast[horizon_days] ),
+    FactForecast[horizon_days] = 30
 )
 
 Actual Demand for Forecast =
@@ -160,41 +194,94 @@ Forecast Error = [Forecast Demand] - [Actual Demand for Forecast]
 
 Forecast MAE =
 VAR Horizon = [Selected Forecast Horizon]
+VAR ForecastRun = [Latest Forecast Run]
+VAR ActualThroughDate = [Latest Actual Demand Date]
 VAR ForecastGrain =
-    CALCULATETABLE (
-        SUMMARIZE ( FactForecast, FactForecast[product_id], FactForecast[forecast_date] ),
-        FactForecast[horizon_days] = Horizon
+    FILTER (
+        CALCULATETABLE (
+            SUMMARIZE ( FactForecast, FactForecast[product_id], FactForecast[forecast_date] ),
+            REMOVEFILTERS ( FactForecast[horizon_days], FactForecast[forecast_run_date] ),
+            FactForecast[horizon_days] = Horizon,
+            FactForecast[forecast_run_date] = ForecastRun
+        ),
+        FactForecast[forecast_date] <= ActualThroughDate
     )
 RETURN
-AVERAGEX ( ForecastGrain, ABS ( [Forecast Error] ) )
+AVERAGEX (
+    ForecastGrain,
+    ABS ( [Forecast Demand] - COALESCE ( [Actual Demand for Forecast], 0 ) )
+)
+
+Forecast RMSE =
+VAR Horizon = [Selected Forecast Horizon]
+VAR ForecastRun = [Latest Forecast Run]
+VAR ActualThroughDate = [Latest Actual Demand Date]
+VAR ForecastGrain =
+    FILTER (
+        CALCULATETABLE (
+            SUMMARIZE ( FactForecast, FactForecast[product_id], FactForecast[forecast_date] ),
+            REMOVEFILTERS ( FactForecast[horizon_days], FactForecast[forecast_run_date] ),
+            FactForecast[horizon_days] = Horizon,
+            FactForecast[forecast_run_date] = ForecastRun
+        ),
+        FactForecast[forecast_date] <= ActualThroughDate
+    )
+RETURN
+SQRT (
+    AVERAGEX (
+        ForecastGrain,
+        VAR ErrorValue = [Forecast Demand] - COALESCE ( [Actual Demand for Forecast], 0 )
+        RETURN ErrorValue * ErrorValue
+    )
+)
 
 Forecast WAPE =
 VAR Horizon = [Selected Forecast Horizon]
+VAR ForecastRun = [Latest Forecast Run]
+VAR ActualThroughDate = [Latest Actual Demand Date]
 VAR ForecastGrain =
-    CALCULATETABLE (
-        SUMMARIZE ( FactForecast, FactForecast[product_id], FactForecast[forecast_date] ),
-        FactForecast[horizon_days] = Horizon
+    FILTER (
+        CALCULATETABLE (
+            SUMMARIZE ( FactForecast, FactForecast[product_id], FactForecast[forecast_date] ),
+            REMOVEFILTERS ( FactForecast[horizon_days], FactForecast[forecast_run_date] ),
+            FactForecast[horizon_days] = Horizon,
+            FactForecast[forecast_run_date] = ForecastRun
+        ),
+        FactForecast[forecast_date] <= ActualThroughDate
     )
 RETURN
 DIVIDE (
-    SUMX ( ForecastGrain, ABS ( [Forecast Error] ) ),
-    SUMX ( ForecastGrain, [Actual Demand for Forecast] )
+    SUMX (
+        ForecastGrain,
+        ABS ( [Forecast Demand] - COALESCE ( [Actual Demand for Forecast], 0 ) )
+    ),
+    SUMX ( ForecastGrain, COALESCE ( [Actual Demand for Forecast], 0 ) )
 )
 
 Forecast Bias Percent =
 VAR Horizon = [Selected Forecast Horizon]
+VAR ForecastRun = [Latest Forecast Run]
+VAR ActualThroughDate = [Latest Actual Demand Date]
 VAR ForecastGrain =
-    CALCULATETABLE (
-        SUMMARIZE ( FactForecast, FactForecast[product_id], FactForecast[forecast_date] ),
-        FactForecast[horizon_days] = Horizon
+    FILTER (
+        CALCULATETABLE (
+            SUMMARIZE ( FactForecast, FactForecast[product_id], FactForecast[forecast_date] ),
+            REMOVEFILTERS ( FactForecast[horizon_days], FactForecast[forecast_run_date] ),
+            FactForecast[horizon_days] = Horizon,
+            FactForecast[forecast_run_date] = ForecastRun
+        ),
+        FactForecast[forecast_date] <= ActualThroughDate
     )
 RETURN
 DIVIDE (
-    SUMX ( ForecastGrain, [Forecast Error] ),
-    SUMX ( ForecastGrain, [Actual Demand for Forecast] )
+    SUMX (
+        ForecastGrain,
+        [Forecast Demand] - COALESCE ( [Actual Demand for Forecast], 0 )
+    ),
+    SUMX ( ForecastGrain, COALESCE ( [Actual Demand for Forecast], 0 ) )
 )
 
-Forecast Accuracy = 1 - [Forecast WAPE]
+Forecast Accuracy = MAX ( 1 - [Forecast WAPE], 0 )
 
 Recommended Reorder Units = SUM ( FactReplenishment[recommended_reorder_quantity] )
 

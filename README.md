@@ -338,3 +338,9 @@ Build the `Inventory Overview` Power BI page from `powerbi/inventory_dashboard.j
 Use the product, category, and inventory-date slicers specified in the dashboard contract. All slicers filter every visual, while chart selections cross-filter the other charts and detail matrix. The required measures are in `powerbi/dax_measures.md`, and `powerbi/inventory_dashboard_preview.svg` provides the approved page layout.
 
 Low stock uses the latest snapshot within the current date context. Excess stock follows the Day 7 definition: available stock must exceed both reorder point plus safety stock and 180 days of average demand cover. This keeps dashboard flags consistent with the Python inventory analysis.
+
+## Day 21: forecasting dashboard
+
+Build the `Forecasting Overview` Power BI page from `powerbi/forecasting_dashboard.json` and use the existing inventory theme. The page overlays actual and forecast demand, displays separate 7-day, 14-day, and 30-day prediction charts, reports MAE, RMSE, WAPE, bias, and accuracy, and supports product, category, model, and forecast-date filtering.
+
+The measures in `powerbi/dax_measures.md` default to the latest forecast run and exactly one horizon. Accuracy calculations stop at the latest date with actual demand, so future forecasts are not incorrectly scored as zero demand. Use `powerbi/forecasting_dashboard_preview.svg` as the approved page layout.

@@ -94,7 +94,8 @@ class PowerBIModelTests(unittest.TestCase):
         ):
             self.assertRegex(measures, rf"(?m)^\s*{re.escape(measure)}\s*=")
         self.assertIn("SELECTEDVALUE ( FactForecast[horizon_days], 30 )", measures)
-        self.assertIn("KEEPFILTERS ( FactForecast[horizon_days] = Horizon )", measures)
+        self.assertIn("FactForecast[horizon_days] = Horizon", measures)
+        self.assertIn("FactForecast[forecast_run_date] = ForecastRun", measures)
 
 
 if __name__ == "__main__":
