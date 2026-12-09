@@ -344,3 +344,9 @@ Low stock uses the latest snapshot within the current date context. Excess stock
 Build the `Forecasting Overview` Power BI page from `powerbi/forecasting_dashboard.json` and use the existing inventory theme. The page overlays actual and forecast demand, displays separate 7-day, 14-day, and 30-day prediction charts, reports MAE, RMSE, WAPE, bias, and accuracy, and supports product, category, model, and forecast-date filtering.
 
 The measures in `powerbi/dax_measures.md` default to the latest forecast run and exactly one horizon. Accuracy calculations stop at the latest date with actual demand, so future forecasts are not incorrectly scored as zero demand. Use `powerbi/forecasting_dashboard_preview.svg` as the approved page layout.
+
+## Day 22: supplier dashboard
+
+Build the `Supplier Overview` page from `powerbi/supplier_dashboard.json` and reuse `powerbi/inventory_theme.json`. The page reports purchase-order volume, on-time delivery, average actual lead time, delayed shipments, open orders, status distribution, supplier performance, and shipment-level delay details.
+
+Supplier, country, order-status, and order-date slicers filter every visual. The date slicer uses shipment order date; expected-date and arrival-date relationships remain inactive. Each shipment represents an inbound purchase-order line because no separate PO header exists. Delay rules match Day 14. Use `powerbi/supplier_dashboard_preview.svg` as the approved layout.

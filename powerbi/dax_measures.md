@@ -293,12 +293,83 @@ CALCULATE (
     FactReplenishment[replenishment_action] = "ORDER_NOW"
 )
 
-Supplier On-Time Rate = AVERAGE ( SupplierPerformance[on_time_delivery_rate] )
+Total Purchase Orders = DISTINCTCOUNT ( FactShipment[shipment_id] )
 
-Delayed Shipments = SUM ( SupplierPerformance[delayed_shipments] )
+Purchase Order Units = SUM ( FactShipment[quantity] )
 
-Average Delivery Variance Days =
-AVERAGE ( SupplierPerformance[average_delivery_variance_days] )
+Delivered Purchase Orders =
+CALCULATE ( [Total Purchase Orders], NOT ISBLANK ( FactShipment[arrival_date] ) )
+
+Open Purchase Orders =
+CALCULATE ( [Total Purchase Orders], ISBLANK ( FactShipment[arrival_date] ) )
+
+Latest Shipment As-Of Date =
+CALCULATE ( MAX ( FactInventory[snapshot_date] ), REMOVEFILTERS ( DimDate ) )
+
+On-Time Deliveries =
+CALCULATE (
+    [Total Purchase Orders],
+    FILTER (
+        FactShipment,
+        NOT ISBLANK ( FactShipment[arrival_date] )
+            && FactShipment[arrival_date] <= FactShipment[expected_date]
+    )
+)
+
+Supplier On-Time Rate = DIVIDE ( [On-Time Deliveries], [Delivered Purchase Orders] )
+
+Delayed Shipments =
+VAR AsOfDate = [Latest Shipment As-Of Date]
+RETURN
+CALCULATE (
+    [Total Purchase Orders],
+    FILTER (
+        FactShipment,
+        ( NOT ISBLANK ( FactShipment[arrival_date] )
+            && FactShipment[arrival_date] > FactShipment[expected_date] )
+            || ( ISBLANK ( FactShipment[arrival_date] )
+                && FactShipment[expected_date] < AsOfDate )
+            || FactShipment[status] = "delayed"
+    )
+)
+
+Open Overdue Purchase Orders =
+VAR AsOfDate = [Latest Shipment As-Of Date]
+RETURN
+CALCULATE (
+    [Total Purchase Orders],
+    FILTER (
+        FactShipment,
+        ISBLANK ( FactShipment[arrival_date] )
+            && FactShipment[expected_date] < AsOfDate
+    )
+)
+
+Average Supplier Lead Time Days = AVERAGE ( FactShipment[Actual Lead Time Days] )
+
+Average Delivery Variance Days = AVERAGE ( FactShipment[Delivery Variance Days] )
+
+Average Delay Days =
+VAR AsOfDate = [Latest Shipment As-Of Date]
+RETURN
+AVERAGEX (
+    FILTER (
+        FactShipment,
+        ( NOT ISBLANK ( FactShipment[arrival_date] )
+            && FactShipment[arrival_date] > FactShipment[expected_date] )
+            || ( ISBLANK ( FactShipment[arrival_date] )
+                && FactShipment[expected_date] < AsOfDate )
+            || FactShipment[status] = "delayed"
+    ),
+    MAX (
+        DATEDIFF (
+            FactShipment[expected_date],
+            COALESCE ( FactShipment[arrival_date], AsOfDate ),
+            DAY
+        ),
+        0
+    )
+)
 ```
 
 Format sales, profit, inventory value, and order value as currency. Format margin, WAPE, bias, accuracy, reliability, and on-time delivery as percentages. Use whole numbers for unit and product counts and one decimal place for delivery variance and turnover.

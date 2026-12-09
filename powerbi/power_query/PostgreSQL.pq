@@ -50,3 +50,9 @@ shared FactReplenishment = let
     Data = Value.NativeQuery(Source, "SELECT recommendation_date, product_id, forecast_average_daily_demand, safety_stock, reorder_point, inventory_position, recommended_reorder_quantity, recommended_order_value, replenishment_action, priority FROM supply_chain.replenishment_recommendations", null, [EnableFolding=true]),
     Types = Table.TransformColumnTypes(Data, {{"recommendation_date", type date}, {"product_id", type text}, {"forecast_average_daily_demand", type number}, {"safety_stock", Int64.Type}, {"reorder_point", Int64.Type}, {"inventory_position", Int64.Type}, {"recommended_reorder_quantity", Int64.Type}, {"recommended_order_value", Currency.Type}, {"replenishment_action", type text}, {"priority", type text}})
 in Types;
+
+shared FactShipment = let
+    Source = PostgreSQL.Database(PostgreSQLServer, PostgreSQLDatabase, [CreateNavigationProperties=false]),
+    Data = Value.NativeQuery(Source, "SELECT shipment_id, supplier_id, product_id, order_date, expected_date, arrival_date, quantity, status FROM supply_chain.shipments", null, [EnableFolding=true]),
+    Types = Table.TransformColumnTypes(Data, {{"shipment_id", type text}, {"supplier_id", type text}, {"product_id", type text}, {"order_date", type date}, {"expected_date", type date}, {"arrival_date", type date}, {"quantity", Int64.Type}, {"status", type text}})
+in Types;

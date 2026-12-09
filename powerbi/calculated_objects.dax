@@ -6,7 +6,10 @@ VAR MinimumDate =
             SELECTCOLUMNS ( FactDemand, "Date", FactDemand[order_date] ),
             SELECTCOLUMNS ( FactSales, "Date", FactSales[sale_date] ),
             SELECTCOLUMNS ( FactInventory, "Date", FactInventory[snapshot_date] ),
-            SELECTCOLUMNS ( FactForecast, "Date", FactForecast[forecast_date] )
+            SELECTCOLUMNS ( FactForecast, "Date", FactForecast[forecast_date] ),
+            SELECTCOLUMNS ( FactShipment, "Date", FactShipment[order_date] ),
+            SELECTCOLUMNS ( FactShipment, "Date", FactShipment[expected_date] ),
+            SELECTCOLUMNS ( FactShipment, "Date", FactShipment[arrival_date] )
         ), [Date]
     )
 VAR MaximumDate =
@@ -15,7 +18,10 @@ VAR MaximumDate =
             SELECTCOLUMNS ( FactDemand, "Date", FactDemand[order_date] ),
             SELECTCOLUMNS ( FactSales, "Date", FactSales[sale_date] ),
             SELECTCOLUMNS ( FactInventory, "Date", FactInventory[snapshot_date] ),
-            SELECTCOLUMNS ( FactForecast, "Date", FactForecast[forecast_date] )
+            SELECTCOLUMNS ( FactForecast, "Date", FactForecast[forecast_date] ),
+            SELECTCOLUMNS ( FactShipment, "Date", FactShipment[order_date] ),
+            SELECTCOLUMNS ( FactShipment, "Date", FactShipment[expected_date] ),
+            SELECTCOLUMNS ( FactShipment, "Date", FactShipment[arrival_date] )
         ), [Date]
     )
 RETURN
@@ -43,4 +49,15 @@ SWITCH (
     FactInventory[Available Quantity] <= 0, "OUT_OF_STOCK",
     FactInventory[Available Quantity] <= FactInventory[reorder_point], "LOW_STOCK",
     "IN_STOCK"
+)
+FactShipment[Promised Lead Time Days] = DATEDIFF ( FactShipment[order_date], FactShipment[expected_date], DAY )
+FactShipment[Actual Lead Time Days] =
+IF (
+    NOT ISBLANK ( FactShipment[arrival_date] ),
+    DATEDIFF ( FactShipment[order_date], FactShipment[arrival_date], DAY )
+)
+FactShipment[Delivery Variance Days] =
+IF (
+    NOT ISBLANK ( FactShipment[arrival_date] ),
+    DATEDIFF ( FactShipment[expected_date], FactShipment[arrival_date], DAY )
 )

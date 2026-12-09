@@ -11,6 +11,7 @@
     {"name": "FactInventory", "source": "PostgreSQL supply_chain.inventory_snapshots", "key": ["snapshot_date", "product_id", "warehouse_id"], "grain": "one row per date, product, and warehouse"},
     {"name": "FactForecast", "source": "PostgreSQL supply_chain.demand_forecasts", "key": ["forecast_run_date", "model_name", "horizon_days", "product_id", "forecast_date"], "grain": "one row per run, model, horizon, product, and forecast date"},
     {"name": "FactReplenishment", "source": "PostgreSQL supply_chain.replenishment_recommendations", "key": ["recommendation_date", "product_id"], "grain": "one row per recommendation date and product"},
+    {"name": "FactShipment", "source": "PostgreSQL supply_chain.shipments", "key": ["shipment_id"], "grain": "one row per inbound purchase-order or shipment line"},
     {"name": "SupplierPerformance", "source": "SQL Server analytics.supplier_performance", "key": ["supplier_id"], "grain": "one current analytical snapshot per supplier"}
   ],
   "relationships": [
@@ -19,14 +20,19 @@
     {"fromTable": "DimProduct", "fromColumn": "product_id", "toTable": "FactInventory", "toColumn": "product_id", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimProduct", "fromColumn": "product_id", "toTable": "FactForecast", "toColumn": "product_id", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimProduct", "fromColumn": "product_id", "toTable": "FactReplenishment", "toColumn": "product_id", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
+    {"fromTable": "DimProduct", "fromColumn": "product_id", "toTable": "FactShipment", "toColumn": "product_id", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimSupplier", "fromColumn": "supplier_id", "toTable": "DimProduct", "toColumn": "supplier_id", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimSupplier", "fromColumn": "supplier_id", "toTable": "SupplierPerformance", "toColumn": "supplier_id", "cardinality": "one-to-one", "crossFilter": "single", "active": true},
+    {"fromTable": "DimSupplier", "fromColumn": "supplier_id", "toTable": "FactShipment", "toColumn": "supplier_id", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimWarehouse", "fromColumn": "warehouse_id", "toTable": "FactInventory", "toColumn": "warehouse_id", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactDemand", "toColumn": "order_date", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactSales", "toColumn": "sale_date", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactInventory", "toColumn": "snapshot_date", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactForecast", "toColumn": "forecast_date", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
     {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactForecast", "toColumn": "forecast_run_date", "cardinality": "one-to-many", "crossFilter": "single", "active": false},
-    {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactReplenishment", "toColumn": "recommendation_date", "cardinality": "one-to-many", "crossFilter": "single", "active": true}
+    {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactReplenishment", "toColumn": "recommendation_date", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
+    {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactShipment", "toColumn": "order_date", "cardinality": "one-to-many", "crossFilter": "single", "active": true},
+    {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactShipment", "toColumn": "expected_date", "cardinality": "one-to-many", "crossFilter": "single", "active": false},
+    {"fromTable": "DimDate", "fromColumn": "Date", "toTable": "FactShipment", "toColumn": "arrival_date", "cardinality": "one-to-many", "crossFilter": "single", "active": false}
   ]
 }

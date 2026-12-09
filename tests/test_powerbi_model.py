@@ -20,7 +20,7 @@ class PowerBIModelTests(unittest.TestCase):
         required = {
             "DimDate", "DimProduct", "DimSupplier", "DimWarehouse", "FactDemand",
             "FactSales", "FactInventory", "FactForecast", "FactReplenishment",
-            "SupplierPerformance",
+            "FactShipment", "SupplierPerformance",
         }
         self.assertEqual(self.table_names, required)
         self.assertEqual(self.model["storageMode"], "Import")
@@ -69,6 +69,7 @@ class PowerBIModelTests(unittest.TestCase):
         for query in (
             "DimProduct", "DimSupplier", "DimWarehouse", "FactDemand", "FactSales",
             "FactInventory", "FactForecast", "FactReplenishment",
+            "FactShipment",
         ):
             self.assertIn(f"shared {query} =", postgres)
         self.assertIn("PostgreSQL.Database", postgres)
@@ -85,12 +86,14 @@ class PowerBIModelTests(unittest.TestCase):
         for expression in (
             "DimDate =", "DimProduct[Unit Margin]", "FactSales[Unit Revenue]",
             "FactInventory[Available Quantity]", "FactInventory[Inventory Status]",
+            "FactShipment[Actual Lead Time Days]",
         ):
             self.assertIn(expression, calculated)
         for measure in (
             "Total Sales", "Total Demand", "Available Stock", "Inventory Turnover",
             "Forecast MAE", "Forecast WAPE", "Forecast Bias Percent",
             "Recommended Reorder Units", "Supplier On-Time Rate",
+            "Total Purchase Orders", "Average Supplier Lead Time Days",
         ):
             self.assertRegex(measures, rf"(?m)^\s*{re.escape(measure)}\s*=")
         self.assertIn("SELECTEDVALUE ( FactForecast[horizon_days], 30 )", measures)
