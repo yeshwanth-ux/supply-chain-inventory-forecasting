@@ -350,3 +350,13 @@ The measures in `powerbi/dax_measures.md` default to the latest forecast run and
 Build the `Supplier Overview` page from `powerbi/supplier_dashboard.json` and reuse `powerbi/inventory_theme.json`. The page reports purchase-order volume, on-time delivery, average actual lead time, delayed shipments, open orders, status distribution, supplier performance, and shipment-level delay details.
 
 Supplier, country, order-status, and order-date slicers filter every visual. The date slicer uses shipment order date; expected-date and arrival-date relationships remain inactive. Each shipment represents an inbound purchase-order line because no separate PO header exists. Delay rules match Day 14. Use `powerbi/supplier_dashboard_preview.svg` as the approved layout.
+
+## Day 23: testing and integration
+
+Run the complete deterministic validation suite and write machine-readable and Markdown results with:
+
+```powershell
+py -m src.validation.integration
+```
+
+The five gates cover Python/ETL, SQL and database contracts, forecasting and inventory calculations, Airflow and Docker definitions, and all Power BI pages. To validate running infrastructure as well, start the required services and add `--live-databases`, `--live-docker`, or both. Live checks are reported separately and fail the command when requested but unavailable; skipped live checks do not hide deterministic failures.
