@@ -20,6 +20,7 @@ TEST_GROUPS: dict[str, tuple[str, ...]] = {
     "python_etl": (
         "tests.test_data_collection", "tests.test_cleaning", "tests.test_etl",
         "tests.test_eda", "tests.test_supplier_analysis",
+        "tests.test_project_finalization",
     ),
     "sql_database": (
         "tests.test_database_config", "tests.test_sql_analysis",
